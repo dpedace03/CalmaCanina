@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light only">
+    <meta name="theme-color" content="#FDF8F2">
     <title>Calma Canina | Estética para Perros</title>
     
     <!-- Tailwind CSS -->
@@ -55,6 +57,13 @@
 
     <!-- Estilos personalizados para animaciones sutiles y selección de tarjetas -->
     <style>
+        :root {
+            color-scheme: light only;
+        }
+        html, body {
+            background-color: #FDF8F2 !important;
+            color: #0E2238 !important;
+        }
         @keyframes floatSlow {
             0%, 100% { transform: translateY(0px) rotate(12deg); }
             50% { transform: translateY(-6px) rotate(15deg); }

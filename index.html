@@ -59,10 +59,20 @@
     <style>
         :root {
             color-scheme: light only;
+            forced-color-adjust: none;
         }
         html, body {
             background-color: #FDF8F2 !important;
+            background-image: linear-gradient(180deg, #FDF8F2 0%, #FAF3E8 100%) !important;
             color: #0E2238 !important;
+            forced-color-adjust: none;
+        }
+        @media (prefers-color-scheme: dark) {
+            html, body {
+                background-color: #FDF8F2 !important;
+                background-image: linear-gradient(180deg, #FDF8F2 0%, #FAF3E8 100%) !important;
+                color: #0E2238 !important;
+            }
         }
         @keyframes floatSlow {
             0%, 100% { transform: translateY(0px) rotate(12deg); }

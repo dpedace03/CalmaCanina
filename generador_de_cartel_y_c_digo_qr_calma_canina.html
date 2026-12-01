@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calma Canina | Generador de Cartel QR para Imprimir</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Librería QRCode.js ligera para generar códigos QR reales en tiempo real -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Google Fonts: Fredoka (Títulos), Caveat (Manuscrita) y Plus Jakarta Sans (Cuerpo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Configuración de colores y tipografías de Calma Canina -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        crema: {
+                            light: '#FDF8F2',
+                            DEFAULT: '#FAF3E8',
+                            dark: '#F3E6D3',
+                        },
+                        arena: {
+                            light: '#E3C39B',
+                            DEFAULT: '#C99E6B',
+                            dark: '#B2844F',
+                        },
+                        destello: '#E6B34B',
+                        marino: {
+                            light: '#1B3B5E',
+                            DEFAULT: '#0E2238',
+                        }
+                    },
+                    fontFamily: {
+                        titulo: ['Fredoka', 'sans-serif'],
+                        manuscrita: ['Caveat', 'cursive'],
+                        cuerpo: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos específicos para impresión limpia del cartel QR */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #printWrapper {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 100vw !important;
+                height: 100vh !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #qrPosterCard {
+                box-shadow: none !important;
+                border: 3px solid #C99E6B !important;
+                transform: scale(1) !important;
+            }
+        }
+
+        /* Asegura que el canvas/img generado por QRCode.js sea fluido y nítido */
+        #qrcodeContainer img,
+        #qrcodeContainer canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            border-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body class="bg-crema-light text-marino font-cuerpo antialiased min-h-screen">
+
+    <!-- Encabezado de herramienta (se oculta al imprimir) -->
+    <header class="no-print bg-crema border-b-2 border-arena/35 px-4 sm:px-6 py-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-marino text-crema-light flex items-center justify-center font-titulo font-bold text-lg">
+                    CC
+                </div>
+                <div>
+                    <h1 class="font-titulo font-bold text-xl text-marino leading-tight">Generador de Cartel QR</h1>
+                    <p class="text-xs text-marino/70">Identidad visual Calma Canina • Listo para mostrador, vidriera o folletos</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <button type="button" onclick="downloadPosterPNG()" class="inline-flex items-center gap-2 bg-marino hover:bg-marino-light text-crema-light font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-sm transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Descargar PNG Alta Calidad</span>
+                </button>
+                <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 bg-arena hover:bg-arena-dark text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-sm transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span>Imprimir Cartel</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido principal: Panel de personalización + Vista previa del Cartel -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- Columna Izquierda (5 cols): Controles de personalización -->
+            <div class="no-print lg:col-span-5 bg-white border-2 border-arena/40 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
+                <div>
+                    <span class="inline-block bg-crema text-arena-dark font-bold text-[11px] uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+                        Paso 1 • Destino del QR
+                    </span>
+                    <h2 class="font-titulo font-bold text-2xl text-marino">Personalizá tu código</h2>
+                    <p class="text-xs sm:text-sm text-marino/70 mt-1">
+                        Pegá el link de la landing page publicada o generá uno directo a WhatsApp.
+                    </p>
+                </div>
+
+                <!-- Atajos rápidos de tipo de enlace -->
+                <div>
+                    <label class="block text-xs font-bold text-marino uppercase tracking-wider mb-2">Modo rápido</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="modeWebBtn" onclick="setLinkMode('web')" class="py-2.5 px-3 rounded-2xl border-2 border-marino bg-marino text-crema-light font-bold text-xs transition-all">
+                            🌐 Link a la Web
+                        </button>
+                        <button type="button" id="modeWaBtn" onclick="setLinkMode('whatsapp')" class="py-2.5 px-3 rounded-2xl border-2 border-arena/45 bg-crema-light text-marino font-bold text-xs hover:border-arena transition-all">
+                            💬 Directo WhatsApp
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input para URL de la web -->
+                <div id="webInputGroup">
+                    <label for="qrUrlInput" class="block text-sm font-bold text-marino mb-1.5">
+                        URL de la página web
+                    </label>
+                    <input type="url" id="qrUrlInput" value="https://calmacanina.com.ar" placeholder="https://tu-pagina.com"
+                        class="w-full px-4 py-3 rounded-2xl bg-crema-light border-2 border-arena/40 focus:border-marino focus:outline-none text-sm text-marino">
+                </div>
+
+                <!-- Input para teléfono de WhatsApp (oculto por defecto) -->
+                <div id="waInputGroup" class="hidden space-y-3">
+                    <div>
+                        <label for="waPhoneInput" class="block text-sm font-bold text-marino mb-1.5">
+                            Número de WhatsApp (con código de país)
+                        </label>
+                        <input type="text" id="waPhoneInput" value="5491100000000" placeholder="Ej: 5491112345678"
+                            class="w-full px-4 py-3 rounded-2xl bg-crema-light border-2 border-arena/40 focus:border-marino focus:outline-none text-sm text-marino">
+                    </div>
+                </div>
+
+                <!-- Textos editables del cartel -->
+                <div class="pt-2 border-t border-arena/25 space-y-4">
+                    <div>
+                        <label for="headlineInput" class="block text-sm font-bold text-marino mb-1.5">
+                            Llamado a la acción (arriba del QR)
+                        </label>
+                        <input type="text" id="headlineInput" value="¡Escaneá y pedí tu turno!" maxlength="36"
+                            class="w-full px-4 py-2.5 rounded-2xl bg-crema-light border-2 border-arena/40 focus:border-marino focus:outline-none text-sm text-marino">
+                    </div>
+
+                    <div>
+                        <label for="subtextInput" class="block text-sm font-bold text-marino mb-1.5">
+                            Texto inferior / Instagram
+                        </label>
+                        <input type="text" id="subtextInput" value="@calmacanina.estetica" maxlength="38"
+                            class="w-full px-4 py-2.5 rounded-2xl bg-crema-light border-2 border-arena/40 focus:border-marino focus:outline-none text-sm text-marino">
+                    </div>
+                </div>
+
+                <!-- Selector de color de puntos del QR -->
+                <div class="pt-2 border-t border-arena/25">
+                    <label class="block text-sm font-bold text-marino mb-2">Color del código QR</label>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="setQrColor('#0E2238')" class="flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 border-marino bg-crema-light text-xs font-bold text-marino">
+                            <span class="w-4 h-4 rounded-full bg-[#0E2238] inline-block"></span>
+                            Azul Marino (Marca)
+                        </button>
+                        <button type="button" onclick="setQrColor('#000000')" class="flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 border-arena/40 bg-crema-light text-xs font-bold text-marino hover:border-arena">
+                            <span class="w-4 h-4 rounded-full bg-black inline-block"></span>
+                            Negro Clásico
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tip de uso -->
+                <div class="bg-crema rounded-2xl p-4 text-xs text-marino/80 leading-relaxed border border-arena/35">
+                    <strong class="text-marino block mb-1">💡 Consejo de impresión:</strong>
+                    Podés descargar el cartel en PNG de alta definición para enviárselo a una imprenta o pegarlo en un portarretrato A5/A6 en el mostrador del local.
+                </div>
+            </div>
+
+            <!-- Columna Derecha (7 cols): Vista Previa del Cartel / Tarjeta Imprimible -->
+            <div id="printWrapper" class="lg:col-span-7 flex flex-col items-center justify-center">
+                
+                <!-- CARTEL IMPRIMIBLE ESTILO CALMA CANINA -->
+                <div id="qrPosterCard" class="relative w-full max-w-[390px] bg-crema border-[3px] border-arena/70 rounded-[2.4rem] px-7 py-8 shadow-xl overflow-hidden text-center">
+                    
+                    <!-- Formas orgánicas de esquina (igual al folleto) -->
+                    <div class="absolute -top-14 -left-14 w-36 h-36 rounded-full bg-arena-light/35 pointer-events-none"></div>
+                    <div class="absolute -bottom-16 -right-14 w-44 h-44 rounded-full bg-arena-light/35 pointer-events-none"></div>
+
+                    <!-- Huella decorativa superior derecha -->
+                    <svg class="w-12 h-12 text-arena/85 absolute top-5 right-5 rotate-12 pointer-events-none" viewBox="0 0 100 100" fill="currentColor">
+                        <path d="M50 56 C36 56, 26 68, 28 78 C30 85, 39 84, 50 84 C61 84, 70 85, 72 78 C74 68, 64 56, 50 56 Z"/>
+                        <ellipse cx="24" cy="48" rx="7" ry="10" transform="rotate(-25 24 48)"/>
+                        <ellipse cx="40" cy="36" rx="7" ry="11" transform="rotate(-8 40 36)"/>
+                        <ellipse cx="60" cy="36" rx="7" ry="11" transform="rotate(8 60 36)"/>
+                        <ellipse cx="76" cy="48" rx="7" ry="10" transform="rotate(25 76 48)"/>
+                    </svg>
+
+                    <!-- Rayitas decorativas izquierda -->
+                    <svg class="w-11 h-11 text-arena/85 absolute top-14 left-4 pointer-events-none" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round">
+                        <line x1="45" y1="15" x2="58" y2="36"/>
+                        <line x1="25" y1="28" x2="46" y2="46"/>
+                        <line x1="15" y1="50" x2="40" y2="58"/>
+                    </svg>
+
+                    <!-- Emblema Principal (Arco + Perrito + Destello) -->
+                    <div class="relative z-10 inline-flex flex-col items-center justify-center mb-1">
+                        <div class="relative w-36 h-24 flex items-end justify-center">
+                            <svg class="absolute inset-0 w-full h-full" viewBox="0 0 260 160" fill="none">
+                                <path d="M 35 150 A 95 95 0 0 1 225 150" stroke="#C99E6B" stroke-width="4.5" stroke-linecap="round"/>
+                            </svg>
+                            <svg class="w-24 h-22 text-marino relative z-10" viewBox="0 0 160 140" fill="none" stroke="currentColor" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M 55 46 C 42 46, 36 62, 31 71 C 24 82, 23 95, 34 99 C 42 102, 46 101, 49 108 C 53 116, 63 116, 66 105 C 69 94, 65 74, 61 61"/>
+                                <path d="M 55 46 C 64 26, 94 24, 108 42 C 117 44, 128 43, 132 48 C 136 55, 134 74, 121 84 C 112 91, 102 93, 96 98 L 96 112"/>
+                                <path d="M 48 106 L 47 114"/>
+                                <path d="M 92 94 C 102 90, 114 84, 122 76"/>
+                                <path d="M 85 52 Q 92 56 99 52"/>
+                                <path d="M 106 74 C 114 76, 124 72, 129 64"/>
+                                <path d="M 123 44 C 128 43, 133 45, 133 50 C 133 54, 128 55, 125 52 C 122 49, 121 45, 123 44 Z" fill="currentColor"/>
+                            </svg>
+                            <svg class="w-7 h-7 text-destello absolute right-2 bottom-3" viewBox="0 0 60 60" fill="currentColor">
+                                <path d="M30 4 C32 20, 40 28, 56 30 C40 32, 32 40, 30 56 C28 40, 20 32, 4 30 C20 28, 28 20, 30 4 Z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Marca -->
+                    <h2 class="relative z-10 font-titulo font-bold text-4xl text-marino tracking-tight leading-none mb-2">
+                        Calma Canina
+                    </h2>
+                    <div class="relative z-10 flex items-center justify-center gap-2.5 max-w-[270px] mx-auto mb-3">
+                        <span class="h-[2.5px] flex-1 bg-arena rounded-full"></span>
+                        <span class="font-cuerpo font-bold text-[10px] tracking-[0.24em] text-marino uppercase">
+                            Estética para Perros
+                        </span>
+                        <span class="h-[2.5px] flex-1 bg-arena rounded-full"></span>
+                    </div>
+
+                    <!-- Llamado a la acción manuscrito -->
+                    <p id="posterHeadline" class="relative z-10 font-manuscrita font-bold text-3xl text-marino leading-tight mb-4">
+                        ¡Escaneá y pedí tu turno!
+                    </p>
+
+                    <!-- Marco blanco del Código QR -->
+                    <div class="relative z-10 mx-auto w-56 h-56 bg-white p-3.5 rounded-[1.8rem] border-2 border-arena/60 shadow-md flex items-center justify-center">
+                        <!-- Corazoncito artesanal en esquina superior derecha del QR -->
+                        <svg class="w-7 h-7 text-marino absolute -top-3.5 -right-3 rotate-12 bg-crema rounded-full p-0.5" viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M25 42 C25 42, 6 28, 7 16 C8 9, 16 7, 22 13 C24 15, 25 17, 25 17 C25 17, 26 15, 28 13 C34 7, 42 9, 43 16 C44 28, 25 42, 25 42 Z"/>
+                        </svg>
+
+                        <!-- Contenedor donde QRCode.js dibuja el QR -->
+                        <div id="qrcodeContainer" class="w-full h-full flex items-center justify-center"></div>
+                    </div>
+
+                    <!-- Resumen de los 4 servicios en pills compactos -->
+                    <div class="relative z-10 flex flex-wrap items-center justify-center gap-1.5 mt-5 px-2">
+                        <span class="text-[10px] font-bold bg-white/85 border border-arena/40 text-marino px-2.5 py-1 rounded-full">Baño completo</span>
+                        <span class="text-[10px] font-bold bg-white/85 border border-arena/40 text-marino px-2.5 py-1 rounded-full">Deslanado</span>
+                        <span class="text-[10px] font-bold bg-white/85 border border-arena/40 text-marino px-2.5 py-1 rounded-full">Cortes</span>
+                        <span class="text-[10px] font-bold bg-white/85 border border-arena/40 text-marino px-2.5 py-1 rounded-full">Higiene integral</span>
+                    </div>
+
+                    <!-- Trazo ondulado + pie del cartel -->
+                    <div class="relative z-10 mt-4 pt-2">
+                        <svg class="w-48 h-4 mx-auto text-arena mb-1" viewBox="0 0 200 18" fill="none">
+                            <path d="M 5 12 Q 55 3, 100 10 T 195 8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        <p id="posterSubtext" class="text-xs font-bold text-marino/85 tracking-wide">
+                            @calmacanina.estetica
+                        </p>
+                    </div>
+                </div>
+
+                <!-- URL activa que codifica el QR -->
+                <p class="no-print mt-4 text-xs text-marino/65 text-center max-w-sm break-all">
+                    Codificando: <span id="activeTargetDisplay" class="font-semibold text-marino">https://calmacanina.com.ar</span>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Notificación Toast -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 bg-marino text-crema-light px-4 py-3 rounded-2xl shadow-lg text-xs font-bold transform translate-y-6 opacity-0 pointer-events-none transition-all duration-300"></div>
+
+    <script>
+        // Estado de configuración del QR
+        let linkMode = 'web'; // 'web' | 'whatsapp'
+        let qrColor = '#0E2238';
+
+        const qrContainer = document.getElementById('qrcodeContainer');
+        const qrUrlInput = document.getElementById('qrUrlInput');
+        const waPhoneInput = document.getElementById('waPhoneInput');
+        const headlineInput = document.getElementById('headlineInput');
+        const subtextInput = document.getElementById('subtextInput');
+        const posterHeadline = document.getElementById('posterHeadline');
+        const posterSubtext = document.getElementById('posterSubtext');
+        const activeTargetDisplay = document.getElementById('activeTargetDisplay');
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('translate-y-6', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-6', 'opacity-0'), 2800);
+        }
+
+        // Obtener el texto/enlace final según el modo elegido
+        function getTargetLink() {
+            if (linkMode === 'whatsapp') {
+                const phone = waPhoneInput.value.replace(/\D/g, '') || '5491100000000';
+                const text = encodeURIComponent('¡Hola Calma Canina! 🐾 Escaneé el QR y me gustaría coordinar un turno para mi mascota.');
+                return `https://wa.me/${phone}?text=${text}`;
+            }
+            return qrUrlInput.value.trim() || 'https://calmacanina.com.ar';
+        }
+
+        // Regenerar el código QR en pantalla
+        function renderQRCode() {
+            const target = getTargetLink();
+            activeTargetDisplay.textContent = target;
+            qrContainer.innerHTML = '';
+
+            new QRCode(qrContainer, {
+                text: target,
+                width: 420,
+                height: 420,
+                colorDark: qrColor,
+                colorLight: '#FFFFFF',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        // Cambiar entre enlace web y enlace directo de WhatsApp
+        function setLinkMode(mode) {
+            linkMode = mode;
+            const webBtn = document.getElementById('modeWebBtn');
+            const waBtn = document.getElementById('modeWaBtn');
+            const webGroup = document.getElementById('webInputGroup');
+            const waGroup = document.getElementById('waInputGroup');
+
+            if (mode === 'web') {
+                webBtn.className = 'py-2.5 px-3 rounded-2xl border-2 border-marino bg-marino text-crema-light font-bold text-xs transition-all';
+                waBtn.className = 'py-2.5 px-3 rounded-2xl border-2 border-arena/45 bg-crema-light text-marino font-bold text-xs hover:border-arena transition-all';
+                webGroup.classList.remove('hidden');
+                waGroup.classList.add('hidden');
+            } else {
+                waBtn.className = 'py-2.5 px-3 rounded-2xl border-2 border-marino bg-marino text-crema-light font-bold text-xs transition-all';
+                webBtn.className = 'py-2.5 px-3 rounded-2xl border-2 border-arena/45 bg-crema-light text-marino font-bold text-xs hover:border-arena transition-all';
+                waGroup.classList.remove('hidden');
+                webGroup.classList.add('hidden');
+            }
+            renderQRCode();
+        }
+
+        // Cambiar color del código QR
+        function setQrColor(hex) {
+            qrColor = hex;
+            renderQRCode();
+        }
+
+        // Escuchar cambios en tiempo real
+        qrUrlInput.addEventListener('input', renderQRCode);
+        waPhoneInput.addEventListener('input', renderQRCode);
+        headlineInput.addEventListener('input', () => {
+            posterHeadline.textContent = headlineInput.value || '¡Escaneá y pedí tu turno!';
+        });
+        subtextInput.addEventListener('input', () => {
+            posterSubtext.textContent = subtextInput.value || '@calmacanina.estetica';
+        });
+
+        // Exportar cartel completo en PNG de alta resolución dibujado en Canvas
+        function downloadPosterPNG() {
+            const qrCanvas = qrContainer.querySelector('canvas');
+            const qrImg = qrContainer.querySelector('img');
+
+            // Tamaño de exportación: 1080 x 1480 px (ideal para impresión A5/A6 y redes)
+            const W = 1080;
+            const H = 1480;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            // Fondo crema cálido
+            ctx.fillStyle = '#FAF3E8';
+            ctx.fillRect(0, 0, W, H);
+
+            // Formas orgánicas de esquinas
+            ctx.fillStyle = 'rgba(227, 195, 155, 0.35)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 220, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(W, H, 260, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Marco redondeado interior
+            ctx.strokeStyle = '#C99E6B';
+            ctx.lineWidth = 10;
+            roundRect(ctx, 36, 36, W - 72, H - 72, 70);
+            ctx.stroke();
+
+            // Arco superior dorado
+            ctx.strokeStyle = '#C99E6B';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(W / 2, 260, 130, Math.PI, 0, false);
+            ctx.stroke();
+
+            // Destello amarillo
+            ctx.fillStyle = '#E6B34B';
+            drawSparkle(ctx, W / 2 + 125, 220, 32);
+
+            // Título principal "Calma Canina"
+            ctx.fillStyle = '#0E2238';
+            ctx.font = '700 102px "Fredoka", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Calma Canina', W / 2, 355);
+
+            // Subtítulo "ESTÉTICA PARA PERROS" + líneas laterales
+            ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('E S T É T I C A   P A R A   P E R R O S', W / 2, 412);
+
+            ctx.strokeStyle = '#C99E6B';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(150, 402);
+            ctx.lineTo(255, 402);
+            ctx.moveTo(W - 255, 402);
+            ctx.lineTo(W - 150, 402);
+            ctx.stroke();
+
+            // Llamado a la acción manuscrito
+            ctx.fillStyle = '#0E2238';
+            ctx.font = '700 72px "Caveat", cursive';
+            ctx.fillText(posterHeadline.textContent, W / 2, 505);
+
+            // Tarjeta blanca contenedora del QR
+            const qrBoxSize = 560;
+            const qrBoxX = (W - qrBoxSize) / 2;
+            const qrBoxY = 550;
+
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 52);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(201, 158, 107, 0.75)';
+            ctx.lineWidth = 6;
+            roundRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 52);
+            ctx.stroke();
+
+            // Dibujar QR dentro de la tarjeta blanca
+            const sourceEl = qrCanvas || qrImg;
+            if (sourceEl) {
+                const pad = 42;
+                ctx.drawImage(sourceEl, qrBoxX + pad, qrBoxY + pad, qrBoxSize - pad * 2, qrBoxSize - pad * 2);
+            }
+
+            // Servicios resumen
+            ctx.fillStyle = '#0E2238';
+            ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('Baño completo  •  Deslanado  •  Cortes  •  Higiene integral', W / 2, 1210);
+
+            // Trazo curvo inferior
+            ctx.strokeStyle = '#C99E6B';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(280, 1285);
+            ctx.quadraticCurveTo(540, 1245, 800, 1285);
+            ctx.stroke();
+
+            // Pie del cartel
+            ctx.fillStyle = '#0E2238';
+            ctx.font = '700 32px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(posterSubtext.textContent, W / 2, 1350);
+
+            // Descargar archivo PNG
+            const link = document.createElement('a');
+            link.download = 'Cartel_QR_Calma_Canina.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('¡Cartel QR descargado en PNG! 🐾');
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function drawSparkle(ctx, cx, cy, r) {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - r);
+            ctx.quadraticCurveTo(cx, cy, cx + r, cy);
+            ctx.quadraticCurveTo(cx, cy, cx, cy + r);
+            ctx.quadraticCurveTo(cx, cy, cx - r, cy);
+            ctx.quadraticCurveTo(cx, cy, cx, cy - r);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Generar QR inicial al cargar
+        renderQRCode();
+    </script>
+</body>
+</html>
